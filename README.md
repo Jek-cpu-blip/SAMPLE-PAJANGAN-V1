@@ -16,7 +16,7 @@ sample-pajangan-netlify/
 │     ├─ stock.json             data stok awal (15 Okt 2026)
 │     └─ promo-data.txt         data promo bawaan
 └─ netlify/
-   ├─ functions/                API server: samples, stock, promotasks, promodata, promoprogress, promochanges, takeouts, findings
+   ├─ functions/                API server: samples, stock, promotasks, promodata, promoprogress, promochanges, takeouts, findings, pricetags
    └─ lib/users.mjs             daftar akun promo (untuk cek login di server)
 ```
 
@@ -214,3 +214,18 @@ Daftar **Temuan POP** (di tab Promo) kini tersimpan di server (`findings.mjs`), 
 - **Hapus yang sudah dipasang** tetap ada untuk membersihkan temuan yang selesai.
 
 **Temuan lama di perangkat admin:** bila sebelumnya ada temuan yang tersimpan di browser, muncul tombol **Impor temuan lama** di daftar temuan admin. Klik sekali untuk memindahkan temuan dan fotonya ke server.
+
+---
+
+## Price Tag (perubahan harga jual)
+
+Di tab Promo ada sub-menu **💲 Price Tag** untuk memantau perubahan harga jual harian dari file **Selling Price Changes Report** (CSV, pemisah titik koma).
+
+**Admin**
+1. Klik **Import file harga (CSV)** dan pilih file harian. Tanggal perubahan dibaca otomatis dari baris *Period* di file. Kode item yang kehilangan angka 0 di depan dilengkapi menjadi 10 digit. Mengimpor tanggal yang sama lagi akan mengganti data, dan progres barang yang masih ada tetap dipertahankan.
+2. Pilih petugas untuk tiap kategori di tabel **Progress per kategori dan petugas**.
+3. Pantau progres: total, sudah ganti, proses, kendala, belum, jumlah harga naik/turun, dan item berharga 1 (perlu dicek).
+
+**Petugas (staff)** memilih tanggal, memfilter *Hanya kategori saya*, lalu menandai barang: Belum, Proses, Sudah ganti, atau Kendala. Staff hanya bisa menandai barang di kategori yang ditugaskan kepadanya (atau kategori yang belum ditugaskan).
+
+Filter: status, kategori, jenis (Naik, Turun, Tetap, Harga 1), pencarian, dan *Hanya yang ada stok toko* (memakai data stok dari tab Data Stok). Ada Export CSV. Data dan progres tersimpan di server (`pricetags.mjs`), maksimal 60 tanggal terakhir.

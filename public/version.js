@@ -5,9 +5,31 @@
    Waktu deploy ditampilkan otomatis dari public/build.json yang dibuat
    Netlify saat build (scripts/stamp.mjs).
    ==================================================================== */
-const APP_VERSION = "1.5.1";
-const APP_DATE = "2026-11-22";
+const APP_VERSION = "1.6.1";
+const APP_DATE = "2026-12-12";
 const CHANGELOG = [
+  {
+    v: "1.6.1",
+    date: "2026-12-12",
+    items: [
+      "Cek Promo: daftar Pilih barang kini punya kolom Diskon di sebelah kanan (diskon tertinggi dari promo aktif, plus jumlah promo)",
+    ],
+  },
+  {
+    v: "1.6.0",
+    date: "2026-12-07",
+    items: [
+      "Menu Price Tag (di tab Promo): import file Selling Price Changes Report harian, lihat barang yang harganya berubah (naik, turun, tetap, harga 1), dan tandai progres ganti price tag",
+      "Penugasan per kategori ke petugas, filter status/kategori/jenis/stok toko, Export CSV, dan data tersimpan di server untuk semua perangkat",
+    ],
+  },
+  {
+    v: "1.5.2",
+    date: "2026-11-22",
+    items: [
+      "Pesan error yang lebih jelas bila fungsi server (mis. takeouts) belum terpasang di Netlify",
+    ],
+  },
   {
     v: "1.5.1",
     date: "2026-11-22",

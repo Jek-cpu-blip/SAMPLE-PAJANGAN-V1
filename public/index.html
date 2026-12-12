@@ -243,7 +243,7 @@ body{padding-bottom:92px}
 <div class="f"><label for="lu">Username</label><input type="text" id="lu" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
 <div class="f"><label for="lp">Password</label><input type="password" id="lp" autocomplete="current-password"></div>
 <div id="le" class="vd bad" hidden></div><button class="btn" id="lgb">Masuk</button></div></div>
-<div class="pgate"><div class="top"><div class="chips" id="psn" style="margin:0"><button class="chip" data-p="adm">🔍 Cek Promo &amp; POP</button><button class="chip" data-p="mp">📆 Monitor Perubahan</button><button class="chip" data-p="ut">📋 Update Harian</button><button class="chip" data-p="fp">⚠️ Temuan POP</button></div><div class="who"><span id="who"></span> <button class="btn" id="lo" style="padding:3px 10px">Keluar</button></div></div>
+<div class="pgate"><div class="top"><div class="chips" id="psn" style="margin:0"><button class="chip" data-p="adm">🔍 Cek Promo &amp; POP</button><button class="chip" data-p="mp">📆 Monitor Perubahan</button><button class="chip" data-p="ptg">💲 Price Tag</button><button class="chip" data-p="ut">📋 Update Harian</button><button class="chip" data-p="fp">⚠️ Temuan POP</button></div><div class="who"><span id="who"></span> <button class="btn" id="lo" style="padding:3px 10px">Keluar</button></div></div>
 <div id="adm" class="pv">
 <div class="panel"><div class="filters">
 <div class="f"><label for="fm">Master Brand</label><input type="text" id="fm" placeholder="Enter a value"></div>
@@ -258,6 +258,7 @@ body{padding-bottom:92px}
 <div id="out"><div class="hint panel">Isi salah satu kolom di atas, misalnya scan barcode atau ketik sebagian nama barang.</div></div>
 </div>
 <div id="mp" class="pv"></div>
+<div id="ptg" class="pv"></div>
 <div id="ut" class="pv"></div>
 <div id="fp" class="pv"></div></div>
 <div id="lb" hidden><div class="lbc"><img id="lbi" alt="Foto bukti"><div class="bar"><button class="btn" id="lbx">Tutup</button><button class="btn" id="lbd">Unduh</button><button class="btn" id="lbr">Hapus foto</button></div><div id="lbm"></div></div></div>
@@ -282,7 +283,7 @@ let DATA={store:'',date:'',items:[]},SM=[],idx={},filt='ALL',LIM=200,PIN=LS('pin
 const setSync=(ok,t)=>{const e=$('#sync');e.textContent=ok?'● Tersinkron dengan server':'○ '+(t||'Offline');e.style.color=ok?'var(--ok)':'var(--er)'};
 async function api(path,body,retry=1){const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{'content-type':'application/json','x-pin':PIN},body:body?JSON.stringify(body):undefined});
  if(r.status===401&&retry){const p=prompt('PIN edit diperlukan untuk menyimpan perubahan:');if(p){PIN=p;LS('pin',p);return api(path,body,0)}}
- if(!r.ok)throw new Error(r.status===401?'PIN salah':'Server error '+r.status);return r.json()}
+ if(!r.ok)throw new Error(r.status===401?'PIN salah':r.status===404?'Fungsi server "'+path+'" belum terpasang di Netlify. Pastikan file netlify/functions/'+path+'.mjs sudah ada di GitHub lalu deploy ulang.':'Server error '+r.status);return r.json()}
 async function op(o){try{const r=await api('samples',o);SM=r.samples;LS('smp',SM);setSync(true)}catch(e){setSync(false,'Gagal simpan: '+e.message)}render()}
 async function loadSamples(){try{SM=(await api('samples')).samples;LS('smp',SM);setSync(true)}catch(e){SM=LS('smp')||[];setSync(false,'Offline (menampilkan data lokal)')}render()}
 async function loadStock(){let d=null;try{d=await api('stock')}catch(e){}if(!d||!d.items)d=await (await fetch('/data/stock.json')).json();d.items.forEach(i=>{if(i.s==='CER')i.s='CERAMIC TILE';else if(i.s==='GRA')i.s='GRANITE TILE'});DATA=d;index();render()}

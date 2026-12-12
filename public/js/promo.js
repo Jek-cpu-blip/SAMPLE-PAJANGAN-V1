@@ -13,7 +13,12 @@ const bd=p=>{const s=st(p);return `<span class="b ${s}">${{a:'Aktif',n:'Belum mu
 const per=p=>p[2].slice(8)+'/'+p[2].slice(5,7)+'/'+p[2].slice(2,4)+' – '+p[3].slice(8)+'/'+p[3].slice(5,7)+'/'+p[3].slice(2,4);
 const pn=p=>`${esc(p[1])} <div class="muted">${p[0]} · ${per(p)}</div>`;
 let LR=[],RLIM=100;
-function listR(){const r=LR;$('out').innerHTML=`<div class="panel"><h2>Pilih barang<small>${r.length>5000?'5000+':r.length} hasil</small></h2><div class="tw"><table class="list"><thead><tr><th>No Item</th><th>Barcode</th><th>Description</th><th>Brand</th><th>Brand Code</th></tr></thead><tbody>${r.slice(0,RLIM).map(i=>`<tr tabindex="0" data-n="${i[0]}"><td>${i[0]}</td><td>${i[1]||'-'}</td><td>${esc(i[2])}</td><td>${esc(i[4])}</td><td>${i[3]||'-'}</td></tr>`).join('')}</tbody></table></div>${r.length>RLIM?`<div class="muted" style="margin-top:8px">Menampilkan ${RLIM} dari ${r.length}. <button class="btn fb" data-more="1">Tampilkan 200 lagi</button></div>`:''}</div>`}
+/* diskon tertinggi dari promo aktif (barang + brand); jumlah promo aktif ditampilkan di bawahnya */
+function dsc(i){const all=$('all').checked,ok=pi=>{const q=D.promos[pi];return q&&(all||st(q)==='a')};let best=0,n=0;
+ (D.ip[i[0]]||[]).forEach(r=>{if(!ok(r[1]))return;n++;if(r[0]==='D'&&r[2]>best)best=r[2]});
+ if(i[3])(D.bp[i[3]]||[]).forEach(r=>{if(!ok(r[1]))return;n++;if((r[0]==='D'||r[0]==='T')&&r[2]>best)best=r[2]});
+ return best?`<b>${pc(best)}</b><div class="muted">${n} promo</div>`:(n?`<span class="muted">${n} promo<br>non-diskon</span>`:'<span class="muted">-</span>')}
+function listR(){const r=LR;$('out').innerHTML=`<div class="panel"><h2>Pilih barang<small>${r.length>5000?'5000+':r.length} hasil</small></h2><div class="tw"><table class="list"><thead><tr><th>No Item</th><th>Barcode</th><th>Description</th><th>Brand</th><th>Brand Code</th><th class="num">Diskon</th></tr></thead><tbody>${r.slice(0,RLIM).map(i=>`<tr tabindex="0" data-n="${i[0]}"><td>${i[0]}</td><td>${i[1]||'-'}</td><td>${esc(i[2])}</td><td>${esc(i[4])}</td><td>${i[3]||'-'}</td><td class="num">${dsc(i)}</td></tr>`).join('')}</tbody></table></div>${r.length>RLIM?`<div class="muted" style="margin-top:8px">Menampilkan ${RLIM} dari ${r.length}. <button class="btn fb" data-more="1">Tampilkan 200 lagi</button></div>`:''}</div>`}
 function nf(n){const base='<div class="hint panel">Tidak ada barang yang cocok. Cek ejaan atau kurangi kata kunci.</div>';if(!n||!window.itemOf)return base;
  const it=window.itemOf(n),w=window.stockOf&&window.stockOf(n);if(!it&&!(w&&w.found))return base;
  const mb=it&&it.m?it.m:'',key=mb.toLowerCase(),codes=new Map();
@@ -328,7 +333,7 @@ $('lbd').onclick=async()=>{if(!LB)return;const d=PH.get(LB.k)||await fget(LB.k),
 const STAFF=Object.keys(USERS).filter(u=>USERS[u][1]==='staff'),asOpts=(v)=>'<option value="">— Belum ditugaskan —</option>'+STAFF.map(u=>`<option${u===v?' selected':''}>${u}</option>`).join('');
 function enter(u){USER=u;ROLE=USERS[u][1];const PR=document.getElementById('pr');PR.classList.add('in');PR.classList.toggle('staff',ROLE==='staff');psub(ROLE==='admin'?'adm':'ut');
  $('who').innerHTML='<b>'+esc(u)+'</b> · '+(ROLE==='admin'?'Admin':'Staff');try{sessionStorage.setItem('cp_user',u)}catch(e){}
- rf();fLoad();utInit();mInit();if(ROLE==='admin'&&!booted){booted=true;load().then(search).catch(e=>{$('stat').textContent='Gagal memuat data: '+e.message})}if(PENDING){const c=PENDING;PENDING='';setTimeout(()=>runFind(c),50)}}
+ rf();fLoad();utInit();mInit();ptInit();if(ROLE==='admin'&&!booted){booted=true;load().then(search).catch(e=>{$('stat').textContent='Gagal memuat data: '+e.message})}if(PENDING){const c=PENDING;PENDING='';setTimeout(()=>runFind(c),50)}}
 function doLogin(){const u=$('lu').value.trim().toLowerCase(),p=$('lp').value,e=USERS[u];
  const hh=e?sha256(SALT+u+':'+p):'';if(e&&hh===e[0]){CPH=hh;try{sessionStorage.setItem('cp_h',hh)}catch(x){}$('le').hidden=true;$('lp').value='';enter(u)}else{$('le').hidden=false;$('le').textContent='Username atau password salah.'}}
 $('lgb').addEventListener('click',doLogin);['lu','lp'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()}));
@@ -434,7 +439,7 @@ setInterval(()=>{const a=document.activeElement;if(USER&&!document.hidden&&!(a&&
 /* ===== integrasi dengan halaman utama ===== */
 let PENDING='';
 const sampleTxt=no=>{const l=window.sampleOf&&window.sampleOf(no);return l&&l.length?l.map(esc).join('<br>'):'<span class="muted">Belum ada sample</span>'};
-function psub(v){if(v==='mp'&&typeof mLoadOnce==='function')mLoadOnce();document.querySelectorAll('#pr .pv').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('#psn .chip').forEach(b=>b.classList.toggle('on',b.dataset.p===v))}
+function psub(v){if(v==='mp'&&typeof mLoadOnce==='function')mLoadOnce();if(v==='ptg'&&typeof ptLoadOnce==='function')ptLoadOnce();document.querySelectorAll('#pr .pv').forEach(e=>e.classList.toggle('on',e.id===v));document.querySelectorAll('#psn .chip').forEach(b=>b.classList.toggle('on',b.dataset.p===v))}
 $('psn').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)psub(b.dataset.p)});
 async function runFind(code){psub('adm');if(!D){try{await load()}catch(e){}}$('fn').value=code;search()}
 window.PROMO={sub(v){psub(v)},find(code){if(!code)return;if(!USER){PENDING=code;return}if(ROLE!=='admin'){psub('ut');return}runFind(code)}};
@@ -522,6 +527,84 @@ $('mp').addEventListener('change',async e=>{const t=e.target;
  if(t.classList.contains('mck')){t.checked?MSEL.add(t.dataset.k):MSEL.delete(t.dataset.k);return}
  if(t.classList.contains('mst'))await mSet([t.dataset.k],t.value)});
 let mtm;$('mp').addEventListener('input',e=>{if(e.target.id==='mq'){clearTimeout(mtm);mtm=setTimeout(()=>{MQ=e.target.value.trim().toLowerCase();ML=100;mRender();const q=$('mq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)}});
+
+/* ===== Monitor Harga Jual / Price Tag: import file Selling Price Changes Report, pantau progres ganti price tag ===== */
+let PTD='',PTL=[],PTR=[],PTP={},PTA={},PTF='all',PTC='all',PTJ='all',PTQ='',PTLIM=100,PTE='',PTSEL=new Set(),PTSTK=false,PTMINE=false,PTLOADED=false;
+const PTS={B:'Belum',P:'Proses',S:'Sudah ganti',K:'Kendala'};
+async function tapi(method,q,body){const r=await fetch('/api/pricetags'+(q||''),{method,headers:{'content-type':'application/json','x-cp-user':USER,'x-cp-hash':CPH},body:body?JSON.stringify(body):undefined});if(!r.ok){let m='';try{m=(await r.json()).error}catch(e){}throw new Error(m||('Server error '+r.status))}return r.json()}
+const ptRp=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
+const ptj=r=>r[8]===1&&r[9]===1?'Harga 1':r[9]>r[8]?'Naik':r[9]<r[8]?'Turun':'Tetap';
+const pts=r=>(PTP[r[0]]||['B'])[0];
+function ptParse(buf){let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder('windows-1252').decode(buf)}
+ const lines=txt.split(/\r?\n/),cells=lines.map(l=>l.split(';'));
+ const per=cells.find(c=>/^period$/i.test((c[0]||'').trim()));let date='';
+ if(per){const m=String(per[1]||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];date=y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}}
+ const so=cells.find(c=>/^store no/i.test((c[0]||'').trim())),store=so?String(so[1]||'').trim():'';
+ const hi=lines.findIndex(l=>/^site id;/i.test(l));if(hi<0)throw new Error('Header "Site ID" tidak ditemukan. Pastikan ini file Selling Price Changes Report.');
+ const H=lines[hi].split(';').map(x=>x.trim()),ix=n=>H.indexOf(n);
+ ['Item Code','Previous Selling Price','Selling Price'].forEach(n=>{if(ix(n)<0)throw new Error('Kolom "'+n+'" tidak ada di file')});
+ const num=v=>{const x=Number(String(v||'').trim().replace(',','.'));return isNaN(x)?0:x},g=(c,n)=>ix(n)<0?'':String(c[ix(n)]||'').trim(),rows=[];
+ for(let i=hi+1;i<lines.length;i++){const c=cells[i],code=g(c,'Item Code');if(!/^\d+$/.test(code))continue;
+  rows.push([code.padStart(10,'0'),g(c,'Barcode'),g(c,'Item Description'),g(c,'Category'),g(c,'Sub Category'),g(c,'Master Brand'),g(c,'Brand'),g(c,'Sales UOM'),num(c[ix('Previous Selling Price')]),num(c[ix('Selling Price')])])}
+ return{date,store,rows}}
+function ptInit(){if(!$('ptg'))return;const A=isA();
+ $('ptg').innerHTML=`<div class="panel"><h2>Monitor Harga Jual / Price Tag<small id="pth"></small></h2>
+ <div class="muted" style="margin-bottom:8px">Import file <b>Selling Price Changes Report</b> (CSV) setiap ada perubahan harga. Petugas menandai barang yang price tag-nya sudah diganti.</div>
+ <div class="bar" style="margin:0 0 10px"><label>Tanggal perubahan <select id="ptd"></select></label>${A?'<label class="btn">Import file harga (CSV)<input type="file" id="ptf" accept=".csv,.CSV,text/csv" hidden></label>':''}<button class="btn" data-pa="refresh">Muat ulang</button><button class="btn" data-pa="csv">Export CSV</button>${A?'<button class="btn" data-pa="delday" style="color:var(--bad)">Hapus data tanggal ini</button>':''}</div>
+ <div id="ptbody"><div class="muted">Pilih tab ini untuk memuat data…</div></div></div>`}
+function ptLoadOnce(){if(!PTLOADED){PTLOADED=true;ptLoad()}}
+async function ptLoad(){PTE='';const b=$('ptbody');if(b)b.innerHTML='<div class="muted">Memuat…</div>';
+ try{PTL=(await tapi('GET','?list=1')).list||[];if(!PTD||!PTL.some(x=>x.date===PTD))PTD=PTL[0]?PTL[0].date:'';
+  if(PTD){const d=await tapi('GET','?date='+PTD);PTR=d.rows||[];PTP=d.prog||{};PTA=d.assign||{}}else{PTR=[];PTP={};PTA={}}}catch(e){PTE=e.message}
+ PTSEL=new Set();ptRender()}
+const ptFmtD=d=>d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(2,4);
+const ptCan=r=>isA()||!PTA[r[3]]||PTA[r[3]]===USER;
+function ptFiltered(){return PTR.filter(r=>{if(PTF!=='all'&&pts(r)!==PTF)return false;if(PTC!=='all'&&r[3]!==PTC)return false;if(PTJ!=='all'&&ptj(r)!==PTJ)return false;
+ if(PTQ&&!(r[0]+' '+r[1]+' '+r[2]+' '+r[6]+' '+r[5]).toLowerCase().includes(PTQ))return false;
+ if(PTSTK){const w=window.stockOf&&window.stockOf(r[0]);if(!(w&&w.t>0))return false}
+ if(PTMINE&&!(PTA[r[3]]===USER))return false;return true})}
+function ptRender(){const body=$('ptbody');if(!body)return;
+ const sel=$('ptd');if(sel){sel.innerHTML=PTL.map(x=>`<option value="${x.date}"${x.date===PTD?' selected':''}>${ptFmtD(x.date)} (${x.n} item)</option>`).join('')||'<option value="">Belum ada data</option>'}
+ if(PTE){body.innerHTML=`<div class="vd bad">${esc(PTE)}${/server|404|500/i.test(PTE)?'<br>Fitur ini butuh fungsi server Netlify (pricetags.mjs belum terpasang). Pastikan file netlify/functions/pricetags.mjs ada di GitHub lalu deploy ulang.':''}</div>`;return}
+ if(!PTL.length){body.innerHTML='<div class="vd idle">Belum ada data harga. '+(isA()?'Klik <b>Import file harga (CSV)</b> untuk memulai.':'Minta admin mengimpor file perubahan harga.')+'</div>';$('pth').textContent='';return}
+ const A=isA(),c={B:0,P:0,S:0,K:0},cj={Naik:0,Turun:0,Tetap:0,'Harga 1':0};PTR.forEach(r=>{c[pts(r)]++;cj[ptj(r)]++});
+ const tot=PTR.length,p=upct(c.S,tot);$('pth').textContent=` ${tot} item · ${c.S} sudah diganti (${p}%)`;
+ const cats=[...new Set(PTR.map(r=>r[3]))].sort(),L=ptFiltered();
+ const kp=(l,v,k)=>`<div><div class="k">${l}</div><div class="v"${k?` style="color:var(--${k})"`:''}>${v}</div></div>`;
+ const cr=cats.map(k=>{const x=PTR.filter(r=>r[3]===k),s=x.filter(r=>pts(r)==='S').length;return `<tr><td>${esc(k)}</td><td class="num">${x.length}</td><td class="num">${s}</td><td class="num">${x.length-s}</td><td>${ubar(upct(s,x.length))}</td><td>${A?`<select class="pta" data-c="${esc(k)}">${asOpts(PTA[k]||'')}</select>`:esc(PTA[k]?sn(PTA[k]):'-')}</td></tr>`});
+ const row=r=>{const s=pts(r),e=PTP[r[0]],j=ptj(r),df=r[9]-r[8],pc2=r[8]?Math.round(df/r[8]*1000)/10:0,w=window.stockOf?window.stockOf(r[0]):null,can=ptCan(r);
+  return `<tr><td><input type="checkbox" class="ptk" data-k="${r[0]}"${PTSEL.has(r[0])?' checked':''}${can?'':' disabled'} aria-label="Pilih"></td><td>${esc(r[0])}<div class="muted">${esc(r[2])}${r[6]?' · '+esc(r[6]):''}</div></td><td>${esc(r[3])}<div class="muted">${esc(r[7])}</div></td><td>${ptRp(r[8])} → <b>${ptRp(r[9])}</b><div class="muted"><span style="color:var(--${j==='Naik'?'bad':j==='Turun'?'ok':'mut'})">${j==='Harga 1'?'Harga 1 (cek harga)':j==='Tetap'?'Tetap':(df>0?'+':'')+ptRp(df)+' ('+(df>0?'+':'')+pc2+'%)'}</span></div></td><td class="num">${w?(w.found?w.t:'-'):'-'}</td><td>${PTA[r[3]]?esc(sn(PTA[r[3]])):'<span class="muted">-</span>'}</td><td><select class="pts" data-k="${r[0]}"${can?'':' disabled'}>${Object.entries(PTS).map(([v,t])=>`<option value="${v}"${v===s?' selected':''}>${t}</option>`).join('')}</select></td><td>${e?esc(sn(e[1]))+'<div class="muted">'+fmtT(e[2])+'</div>':'<span class="muted">-</span>'}</td></tr>`};
+ body.innerHTML=`<div class="info" style="margin-bottom:14px">${kp('Total item',tot)}${kp('Sudah ganti',c.S,'ok')}${kp('Proses',c.P,'warn')}${kp('Kendala',c.K,'bad')}${kp('Belum',c.B,'bad')}${kp('Progress',p+'%')}${kp('Harga naik',cj.Naik)}${kp('Harga turun',cj.Turun)}${kp('Harga 1 (cek)',cj['Harga 1'],'warn')}</div>
+ <h2>Progress per kategori${A?' dan petugas':''}</h2>${tbl(['Kategori','Item','Sudah','Belum','Progress','Petugas'],cr,'',1).replace(/<th>(Item|Sudah|Belum)</g,'<th class="num">$1<')}
+ <h2 style="margin:14px 0 8px">Daftar barang</h2>
+ <div class="bar" style="margin:0 0 10px"><label>Status <select id="ptfs">${[['all','Semua'],...Object.entries(PTS)].map(([v,t])=>`<option value="${v}"${v===PTF?' selected':''}>${t}</option>`).join('')}</select></label><label>Kategori <select id="ptfc"><option value="all">Semua</option>${cats.map(k=>`<option${k===PTC?' selected':''}>${esc(k)}</option>`).join('')}</select></label><label>Jenis <select id="ptfj">${['all','Naik','Turun','Tetap','Harga 1'].map(v=>`<option value="${v}"${v===PTJ?' selected':''}>${v==='all'?'Semua':v}</option>`).join('')}</select></label><label>Cari <input type="text" id="ptq" value="${esc(PTQ)}" placeholder="item / barcode / brand" style="width:170px"></label><label><input type="checkbox" id="ptst"${PTSTK?' checked':''}> Hanya yang ada stok toko</label>${A?'':`<label><input type="checkbox" id="ptmine"${PTMINE?' checked':''}> Hanya kategori saya</label>`}</div>
+ <div class="bar" style="margin:0 0 10px"><label>Tandai sebagai <select id="ptbs">${Object.entries(PTS).map(([v,t])=>`<option value="${v}"${v==='S'?' selected':''}>${t}</option>`).join('')}</select></label><button class="btn" data-pa="bulk">Yang dicentang</button><button class="btn" data-pa="shown">Semua yang tampil (${L.length})</button></div>`+
+ tbl(['<input type="checkbox" id="ptca" aria-label="Pilih semua">','Barang','Kategori','Harga (lama → baru)','Stok toko','Petugas','Status','Update terakhir'],L.slice(0,PTLIM).map(row),'Tidak ada barang yang cocok dengan filter.',1)+(L.length>PTLIM?`<div class="muted" style="margin-top:8px">Menampilkan ${PTLIM} dari ${L.length}. <button class="btn fb" data-pa="more">Tampilkan 100 lagi</button></div>`:'')}
+async function ptMark(keys,status){if(!keys.length){alert('Tidak ada barang yang dipilih.');return}
+ try{for(let i=0;i<keys.length;i+=5000)await tapi('POST','',{op:'mark',date:PTD,keys:keys.slice(i,i+5000),status});const now=new Date().toISOString();keys.forEach(k=>{if(status==='B')delete PTP[k];else PTP[k]=[status,USER,now]});PTSEL=new Set();ptRender()}catch(e){alert('Gagal menyimpan: '+e.message);ptLoad()}}
+async function ptImport(file){try{const q=ptParse(await file.arrayBuffer());let date=q.date;
+  if(!date){date=prompt('Tanggal perubahan tidak terbaca dari file. Masukkan tanggal (YYYY-MM-DD):',today)||'';if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return}
+  if(!q.rows.length){alert('Tidak ada baris barang di file ini.');return}
+  const ex=PTL.find(x=>x.date===date);
+  if(!confirm('Import '+q.rows.length+' barang untuk perubahan harga tanggal '+ptFmtD(date)+(q.store?' (toko '+q.store+')':'')+'?'+(ex?'\n\nData tanggal ini sudah ada ('+ex.n+' barang) dan akan diganti. Progres barang yang masih ada tetap dipertahankan.':'')))return;
+  await tapi('POST','',{op:'import',date,rows:q.rows,store:q.store});PTD=date;await ptLoad();alert('Berhasil: '+q.rows.length+' barang diimpor untuk '+ptFmtD(date)+'.')}catch(e){alert('Gagal import: '+e.message)}}
+$('ptg').addEventListener('click',async e=>{const a=e.target.dataset.pa;if(!a)return;
+ if(a==='refresh'){ptLoad();return}if(a==='more'){PTLIM+=100;ptRender();return}
+ if(a==='csv'){if(!PTR.length){alert('Tidak ada data.');return}const cl=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';await saveFile('Price_Tag_'+PTD+'.csv','\ufeff'+[['Tanggal','Item Code','Barcode','Nama Barang','Kategori','Sub Kategori','Master Brand','Brand','UOM','Harga Lama','Harga Baru','Jenis','Petugas','Status','Oleh','Waktu'].map(cl).join(','),...ptFiltered().map(r=>{const x=PTP[r[0]]||[];return [PTD,r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7],r[8],r[9],ptj(r),PTA[r[3]]||'',PTS[pts(r)],x[1]||'',x[2]||''].map(cl).join(',')})].join('\r\n'));return}
+ if(a==='delday'){if(PTD&&confirm('Hapus seluruh data perubahan harga tanggal '+ptFmtD(PTD)+' beserta progresnya?')){try{await tapi('POST','',{op:'delDay',date:PTD});PTD='';await ptLoad()}catch(x){alert('Gagal: '+x.message)}}return}
+ const st=$('ptbs')&&$('ptbs').value;
+ if(a==='bulk')await ptMark([...PTSEL],st);
+ if(a==='shown'){const L=ptFiltered().filter(ptCan);if(L.length&&confirm('Tandai '+L.length+' barang sebagai '+PTS[st]+'?'))await ptMark(L.map(r=>r[0]),st)}});
+$('ptg').addEventListener('change',async e=>{const t=e.target;
+ if(t.id==='ptf'){const f=t.files[0];t.value='';if(f)await ptImport(f);return}
+ if(t.id==='ptd'){PTD=t.value;PTLIM=100;ptLoad();return}
+ if(t.id==='ptfs'){PTF=t.value;PTLIM=100;ptRender();return}if(t.id==='ptfc'){PTC=t.value;PTLIM=100;ptRender();return}if(t.id==='ptfj'){PTJ=t.value;PTLIM=100;ptRender();return}
+ if(t.id==='ptst'){PTSTK=t.checked;PTLIM=100;ptRender();return}if(t.id==='ptmine'){PTMINE=t.checked;PTLIM=100;ptRender();return}
+ if(t.id==='ptca'){document.querySelectorAll('#ptg .ptk:not(:disabled)').forEach(c=>{c.checked=t.checked;t.checked?PTSEL.add(c.dataset.k):PTSEL.delete(c.dataset.k)});return}
+ if(t.classList.contains('ptk')){t.checked?PTSEL.add(t.dataset.k):PTSEL.delete(t.dataset.k);return}
+ if(t.classList.contains('pts')){await ptMark([t.dataset.k],t.value);return}
+ if(t.classList.contains('pta')){try{PTA=(await tapi('POST','',{op:'assignCat',date:PTD,cat:t.dataset.c,to:t.value})).assign;ptRender()}catch(x){alert('Gagal: '+x.message);ptLoad()}}});
+let ptm;$('ptg').addEventListener('input',e=>{if(e.target.id==='ptq'){clearTimeout(ptm);ptm=setTimeout(()=>{PTQ=e.target.value.trim().toLowerCase();PTLIM=100;ptRender();const q=$('ptq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)}});
 
 let su=null;try{su=sessionStorage.getItem('cp_user');CPH=sessionStorage.getItem('cp_h')||''}catch(e){}if(su&&USERS[su]&&CPH===USERS[su][0])enter(su);
 
