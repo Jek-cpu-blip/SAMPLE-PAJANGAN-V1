@@ -32,6 +32,7 @@ export default async (req) => {
         c, n: cl(it.n, 200), b: cl(it.b, 80), s: cl(it.s, 60), m: cl(it.m, 80),
         locs: (Array.isArray(it.locs) ? it.locs : []).map((l) => cl(l, 80)).filter(Boolean).slice(0, 10),
         t: +it.t || 0, d: +it.d || 0, why: cl(it.why, 80),
+        act: it.act === "INDENT" ? "INDENT" : "TAKEOUT",
         pic: cl(it.pic, 60), st: "B", note: "", at: now, doneAt: "",
       });
       added++;
@@ -43,6 +44,7 @@ export default async (req) => {
     const x = list.find((y) => y.c === String(b.c));
     if (!x) return J({ error: "item tidak ditemukan" }, 404);
     if (b.pic !== undefined) x.pic = cl(b.pic, 60);
+    if (b.act !== undefined) x.act = b.act === "INDENT" ? "INDENT" : "TAKEOUT";
     if (b.note !== undefined) x.note = cl(b.note, 300);
     if (b.st !== undefined) {
       if (!["B", "P", "S"].includes(b.st)) return J({ error: "status tidak valid" }, 400);

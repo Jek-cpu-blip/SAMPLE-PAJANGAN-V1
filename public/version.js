@@ -5,9 +5,18 @@
    Waktu deploy ditampilkan otomatis dari public/build.json yang dibuat
    Netlify saat build (scripts/stamp.mjs).
    ==================================================================== */
-const APP_VERSION = "1.6.1";
-const APP_DATE = "2026-12-12";
+const APP_VERSION = "1.7.0";
+const APP_DATE = "2026-12-20";
 const CHANGELOG = [
+  {
+    v: "1.7.0",
+    date: "2026-12-20",
+    items: [
+      "Take Out selesai: lokasi sample otomatis dihapus dan item ditandai Sudah di-take out (jika status dikembalikan, sample dipulihkan)",
+      "Opsi Sticker Indent (indent supplier) sebagai alternatif Take Out: sample tetap ada dan statusnya menjadi Indent supplier",
+      "Granit 75x150 (selain berawalan DI/, F/, STP, CLS): stok kosong tidak masalah, tetap muncul sebagai belum ada sample bila ada stok di toko atau DC"
+    ],
+  },
   {
     v: "1.6.1",
     date: "2026-12-12",
